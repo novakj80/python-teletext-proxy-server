@@ -1,23 +1,43 @@
-# Server s teletextem České televize nejen pro tlačítkové telefony
+# HTTP Proxy Server for Czech TV Teletext (Legacy Devices)
 
-## Specifikace
+[Česká verze: README.cs.md](README.cs.md)
 
-Program je webovy server napsaný v jazyce Python, který transformuje moderní webový obsah teletextu České televize do podoby, kterou zvládnou i technicky omezené tlačítkové telefony.
-Server načítá data z webového a HbbTV API České televize a kešuje je u sebe. S nimi pak vygeneruje dokument vhodného formátu.
+## Goal
 
-## Spuštění
+TThe goal of this project is to make Czech TV Teletext accessible on legacy mobile
+devices and other limited environments over plain HTTP. It is an HTTP proxy server
+implemented in Python without any third-party dependencies. The server fetches
+teletext data from Czech TV's HbbTV and web APIs and renders pages in simple textual formats.
 
-1. **Otevření v GUI**: pokud je Python nastavený pro otevírání souborů `.py`, pak stačí dvojklikem poklepat na `server.py`.
+## Supported formats
 
-2. **Příkazová řádka**: program lze spustit příkazem: `python server.py [port]`
+The server detects and selects a format suitable for the client device
+based on the `Accept` header. You can override detection
+and choose file format by appending its suffix to the URL path.
 
-Program se doptá na číslo portu, pokud jej nedostane jako parametr z příkazové řádky.
+|   Format   | URL suffix |
+|------------|------------|
+|    HTML    |   `.html`  |
+|    WML     |   `.wml`   |
+| Plain text |   `.txt`   |
 
-Server bude čekat na připojení na adrese ve tvaru: http://adresa_pc:zvolene_cislp_portu/
+## Running the server
 
-**Ukončení**: program lze kdykoli ukončit zavřením konzolového okna nebo pomocí `Ctrl+C`.
+**Python 3.9+** is required to run the server.
 
-## Dokumentace
+1. Clone this repository or download and unpack the ZIP archive.
+2. Run `python server.py [port_number]`
 
-* [Uživatelská dokumentace](docs/user.md)
-* [Programmer documentation](docs/programmer.md)
+On Windows, you can also double-click `server.py`, enter a port number, and press Enter.
+
+The server will be accessible at `http://[computer_address]:[port_number]`.
+To stop the server, press `Ctrl+C` or close the console window.
+
+## Architecture & implementation overview
+
+* Standalone HTTP proxy server built on top of Python's `http.server` (no frameworks)
+* Combines data from two independent upstream JSON APIs with graceful failover logic
+* In-memory API response caching (300s TTL) with error caching and conditional
+  revalidation (`ETag` / `If-None-Match`, `If-Modified-Since`, `304 Not Modified`)
+* Content-negotiated renderer plugins ranked by specificity
+* Bandwidth optimization via `gzip` compression (`Vary: Accept-Encoding`) and minimal markup
